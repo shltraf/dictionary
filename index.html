@@ -64,7 +64,7 @@ dialog button.go{background:var(--t);color:#fff}
 <button id="gear" aria-label="設定" title="接続設定">⚙</button>
 <div id="app">
 <header>
-  <a class="logo" id="logo" href="./" aria-label="Shltrafin"></a>
+  <a class="logo" id="logo" href="#" aria-label="Shltrafin"><span>S</span><span>h</span><span>l</span><span>t</span><span>r</span><span>a</span><span>f</span><span>i</span><span>n</span></a>
   <div class="tag">シャルトラフ語辞書検索</div>
   <form id="f" autocomplete="off">
     <div class="box">
@@ -111,19 +111,27 @@ const names = e => e.names || (e.name ? [e.name] : []);
 const PAGE = 50;
 let words = null, loading = null, state = { q: "", t: "all", m: "part", pos: "" }, shown = PAGE, list = [];
 
-$("logo").innerHTML = [..."Shltrafin"].map(c => `<span>${c}</span>`).join("");
 $("dl").href = `https://zpdic.ziphil.com/dictionary/${encodeURIComponent(CFG.dict)}`;
 
 // ===== API =====
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const CK = () => "shl-words:" + CFG.base + "|" + CFG.dict;
 async function fetchPage(p, skip) {
   const u = new URL(`${CFG.base}/dictionary/${encodeURIComponent(CFG.dict)}/words`);
   Object.entries({ ...p, mode: "name", skip, limit: 100 }).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u, { headers: CFG.key ? { "X-Api-Key": CFG.key } : {} });
-  if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
-  return r.json();
+  for (let i = 0; ; i++) {
+    const r = await fetch(u, { headers: CFG.key ? { "X-Api-Key": CFG.key } : {} });
+    if (r.ok) return r.json();
+    if (r.status === 429 && i < 5) { await sleep(1500 * (i + 1)); continue; }
+    throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
+  }
 }
 function loadAll() {
   if (words) return Promise.resolve(words);
+  try {
+    const c = JSON.parse(localStorage.getItem(CK()) || "null");
+    if (c && Date.now() - c.at < 3600e3 && c.words.length) { words = c.words; buildPos(); return Promise.resolve(words); }
+  } catch (e) {}
   return loading ||= (async () => {
     let out = [], err;
     for (const p of [{ text: "", type: "prefix" }, { text: ".*", type: "regular" }]) {
@@ -133,9 +141,12 @@ function loadAll() {
           const d = await fetchPage(p, skip);
           out.push(...(d.words || [])); total = d.total ?? out.length; skip += 100;
           if (!(d.words || []).length) break;
+          if (skip < total) await sleep(400);
         }
-        words = out; buildPos(); return words;
-      } catch (e) { err = e; if (e.status === 401 || e.status === 403) break; }
+        words = out; buildPos();
+        try { localStorage.setItem(CK(), JSON.stringify({ at: Date.now(), words })); } catch (e) {}
+        return words;
+      } catch (e) { err = e; if ([401, 403, 429].includes(e.status)) break; }
     }
     throw err;
   })().finally(() => { loading = null; });
@@ -181,6 +192,7 @@ function render(label) {
 function showError(e) {
   $("out").innerHTML = `<div class="msg err">${e.status === 401 || e.status === 403
     ? "辞書にアクセスできません。右上の ⚙ から API キーを設定してください。"
+    : e.status === 429 ? "ZpDIC のアクセス制限に達しました。1分ほど待ってから、もう一度検索してください。"
     : "辞書を読み込めませんでした。API の URL・辞書の識別子・ネットワーク(CORS)を確認してください。"}<br><small>${esc(e.message)}</small></div>`;
   $("app").className = "searched";
 }
@@ -201,6 +213,12 @@ async function run(push = true) {
 }
 
 // ===== イベント =====
+$("logo").addEventListener("click", e => {
+  e.preventDefault();
+  $("app").className = ""; $("q").value = ""; $("out").innerHTML = ""; $("pos").innerHTML = ""; $("foot").hidden = true;
+  $("clr").style.display = "none"; state.q = ""; state.pos = "";
+  history.replaceState(null, "", location.pathname); $("q").focus();
+});
 $("f").addEventListener("submit", e => { e.preventDefault(); state.pos = ""; run(); });
 $("q").addEventListener("input", () => { $("clr").style.display = $("q").value ? "block" : "none"; });
 $("clr").onclick = () => { $("q").value = ""; $("clr").style.display = "none"; $("q").focus(); };
