@@ -62,7 +62,6 @@ dialog button.go{background:var(--t);color:#fff}
 </style>
 </head>
 <body>
-<button id="gear" aria-label="設定" title="接続設定">⚙</button>
 <div id="app">
 <header>
   <a class="logo" id="logo" href="#" aria-label="Shltrafin"><span>S</span><span>h</span><span>l</span><span>t</span><span>r</span><span>a</span><span>f</span><span>i</span><span>n</span></a>
@@ -90,14 +89,6 @@ dialog button.go{background:var(--t);color:#fff}
   <footer id="foot" hidden>データ: <a id="dl" target="_blank" rel="noopener">ZpDIC Online の辞書</a> ／ <a href="https://shltraf.github.io/" target="_blank" rel="noopener">公式サイト</a></footer>
 </main>
 </div>
-<dialog id="dlg">
-  <h3 style="margin:0">接続設定</h3>
-  <label>辞書の識別子<input id="c-dict"></label>
-  <label>API の URL<input id="c-base"></label>
-  <label>API キー(中継サーバー経由なら空欄)<input id="c-key" type="password"></label>
-  <small>設定はこのブラウザにだけ保存されます。</small>
-  <menu><button type="button" id="c-cancel">閉じる</button><button type="button" class="go" id="c-save">保存</button></menu>
-</dialog>
 <script>
 // ===== 設定 =====
 // 公開サイトでは API キーを書かず、中継サーバー(Cloudflare Workers 等)の URL を base に指定してください。
