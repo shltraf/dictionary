@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shltrafin 辞書検索</title>
+<style>
+:root{--y:#FFC90F;--t:#266E7B;--c:#E8E6CA;--ink:#1f2d30;--sub:#5c6b6e;--line:#d3d0aa}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;background:linear-gradient(160deg,var(--c) 0%,#fbf9e6 45%,#fff 100%) fixed}
+a{color:var(--t)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--t);outline-offset:2px}
+#gear{position:fixed;top:12px;right:14px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;cursor:pointer;color:var(--sub);font-size:20px}
+#gear:hover{background:rgba(38,110,123,.12)}
+header{display:flex;flex-direction:column;align-items:center;padding:22vh 16px 0}
+.logo{font-size:64px;font-weight:700;letter-spacing:.02em;text-decoration:none;line-height:1.1;text-shadow:0 1px 0 rgba(38,110,123,.3)}
+.logo span:nth-child(odd){color:var(--t)}
+.logo span:nth-child(even){color:var(--y)}
+.tag{margin:6px 0 26px;color:var(--sub);font-size:14px}
+form{width:100%;max-width:584px}
+.box{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:24px;transition:box-shadow .15s,border-color .15s}
+.box:hover,.box:focus-within{border-color:transparent;box-shadow:0 1px 8px rgba(38,110,123,.35)}
+.box svg{flex:none;stroke:var(--sub)}
+.box input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font-size:16px}
+#clr{display:none;border:0;background:none;cursor:pointer;color:var(--sub);font-size:20px;line-height:1}
+.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:14px;font-size:14px;color:var(--sub)}
+.opts select{border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px 6px}
+.actions{display:flex;justify-content:center;gap:10px;margin-top:22px}
+.actions button{padding:9px 18px;border:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.7);cursor:pointer;font-size:14px}
+.actions button:hover{border-color:var(--t)}
+.actions .go{background:var(--t);color:#fff}
+.searched header{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:14px 64px 14px 20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.65)}
+.searched .logo{font-size:28px}
+.searched .tag,.searched .actions{display:none}
+.searched form{flex:1;min-width:260px;max-width:640px}
+.searched .opts{justify-content:flex-start;margin-top:8px}
+main{max-width:720px;margin:0 auto;padding:0 20px 60px}
+#pos{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 4px}
+.chip{padding:3px 12px;border:1px solid var(--line);border-radius:16px;background:#fff;cursor:pointer;font-size:14px}
+.chip.on{background:var(--t);border-color:var(--t);color:#fff}
+.count{margin:10px 0;font-size:14px;color:var(--sub)}
+.w{padding:14px 0;border-bottom:1px solid rgba(211,208,170,.7)}
+.w h2{display:inline;margin:0;font-size:22px;font-weight:600;color:var(--t)}
+.w .ipa{margin-left:10px;color:var(--sub);font-size:14px}
+.eq{margin-top:4px}
+.pos{display:inline-block;margin-right:8px;padding:0 8px;border-radius:4px;background:var(--y);color:#3a2f00;font-size:12px;font-weight:600}
+.info{margin-top:4px;color:var(--sub);font-size:14px}
+.msg{margin:40px 0;color:var(--sub);text-align:center}
+.msg.err{color:#8a2b1c}
+#more{display:block;margin:20px auto;padding:8px 24px;border:1px solid var(--t);border-radius:8px;background:#fff;color:var(--t);cursor:pointer}
+footer{margin-top:40px;text-align:center;font-size:13px;color:var(--sub)}
+dialog{width:min(92vw,440px);border:0;border-radius:12px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+dialog label{display:block;margin-top:12px;font-size:14px;color:var(--sub)}
+dialog input{width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px}
+dialog small{display:block;margin-top:6px;color:var(--sub)}
+dialog menu{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 0;padding:0}
+dialog button{padding:7px 16px;border:1px solid var(--t);border-radius:8px;background:#fff;cursor:pointer}
+dialog button.go{background:var(--t);color:#fff}
+@media(max-width:560px){.logo{font-size:48px}.searched header{padding-right:56px}}
+</style>
+</head>
+<body>
+<button id="gear" aria-label="設定" title="接続設定">⚙</button>
+<div id="app">
+<header>
+  <a class="logo" id="logo" href="./" aria-label="Shltrafin"></a>
+  <div class="tag">シャルトラフ語辞書検索</div>
+  <form id="f" autocomplete="off">
+    <div class="box">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" aria-label="検索語" placeholder="綴り・訳語・品詞で検索" autofocus>
+      <button type="button" id="clr" aria-label="消去">×</button>
+    </div>
+    <div class="opts">
+      <label>検索対象
+        <select id="t"><option value="all">すべて</option><option value="name">綴り</option><option value="eq">訳語</option><option value="pos">品詞</option></select>
+      </label>
+      <label>一致方法
+        <select id="m"><option value="part">部分一致</option><option value="prefix">前方一致</option><option value="exact">完全一致</option><option value="suffix">後方一致</option></select>
+      </label>
+    </div>
+    <div class="actions"><button class="go" type="submit">検索</button><button type="button" id="rnd">ランダムな単語</button></div>
+  </form>
+</header>
+<main>
+  <div id="pos"></div>
+  <div id="out"></div>
+  <footer id="foot" hidden>データ: <a id="dl" target="_blank" rel="noopener">ZpDIC Online の辞書</a> ／ <a href="https://shltraf.github.io/" target="_blank" rel="noopener">公式サイト</a></footer>
+</main>
+</div>
+<dialog id="dlg">
+  <h3 style="margin:0">接続設定</h3>
+  <label>辞書の識別子<input id="c-dict"></label>
+  <label>API の URL<input id="c-base"></label>
+  <label>API キー(中継サーバー経由なら空欄)<input id="c-key" type="password"></label>
+  <small>設定はこのブラウザにだけ保存されます。</small>
+  <menu><button type="button" id="c-cancel">閉じる</button><button type="button" class="go" id="c-save">保存</button></menu>
+</dialog>
+<script>
+// ===== 設定 =====
+// 公開サイトでは API キーを書かず、中継サーバー(Cloudflare Workers 等)の URL を base に指定してください。
+const CFG = { dict: "shltrafin", https://shltrafin-proxy.f25054gt.workers.dev: "https://zpdic.ziphil.com/api/v0", key: "" };
+try { Object.assign(CFG, JSON.parse(localStorage.getItem("shl-cfg") || "{}")); } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s ?? "").normalize("NFKC").toLowerCase();
+const titles = e => e.titles || (e.title ? [e.title] : []);
+const names = e => e.names || (e.name ? [e.name] : []);
+const PAGE = 50;
+let words = null, loading = null, state = { q: "", t: "all", m: "part", pos: "" }, shown = PAGE, list = [];
+
+$("logo").innerHTML = [..."Shltrafin"].map(c => `<span>${c}</span>`).join("");
+$("dl").href = `https://zpdic.ziphil.com/dictionary/${encodeURIComponent(CFG.dict)}`;
+
+// ===== API =====
+async function fetchPage(p, skip) {
+  const u = new URL(`${CFG.base}/dictionary/${encodeURIComponent(CFG.dict)}/words`);
+  Object.entries({ ...p, mode: "name", skip, limit: 100 }).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u, { headers: CFG.key ? { "X-Api-Key": CFG.key } : {} });
+  if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
+  return r.json();
+}
+function loadAll() {
+  if (words) return Promise.resolve(words);
+  return loading ||= (async () => {
+    let out = [], err;
+    for (const p of [{ text: "", type: "prefix" }, { text: ".*", type: "regular" }]) {
+      try {
+        out = []; let skip = 0, total = 1;
+        while (skip < total && skip < 20000) {
+          const d = await fetchPage(p, skip);
+          out.push(...(d.words || [])); total = d.total ?? out.length; skip += 100;
+          if (!(d.words || []).length) break;
+        }
+        words = out; buildPos(); return words;
+      } catch (e) { err = e; if (e.status === 401 || e.status === 403) break; }
+    }
+    throw err;
+  })().finally(() => { loading = null; });
+}
+
+// ===== 検索 =====
+function match(h, q, m) {
+  h = norm(h);
+  return m === "exact" ? h === q : m === "prefix" ? h.startsWith(q) : m === "suffix" ? h.endsWith(q) : h.includes(q);
+}
+function hit(w, s) {
+  const eq = w.equivalents || [], q = norm(s.q);
+  if (s.pos && !eq.some(e => titles(e).includes(s.pos))) return false;
+  if (!q) return true;
+  const a = () => match(w.name, q, s.m);
+  const b = () => eq.some(e => names(e).some(n => match(n, q, s.m)));
+  const c = () => eq.some(e => titles(e).some(n => match(n, q, s.m)));
+  return s.t === "name" ? a() : s.t === "eq" ? b() : s.t === "pos" ? c() : a() || b() || c();
+}
+function buildPos() {
+  const set = new Set();
+  words.forEach(w => (w.equivalents || []).forEach(e => titles(e).forEach(t => t && set.add(t))));
+  $("pos").dataset.list = JSON.stringify([...set]);
+}
+function drawPos() {
+  const l = JSON.parse($("pos").dataset.list || "[]");
+  $("pos").innerHTML = l.length ? [""].concat(l).map(p => `<button type="button" class="chip${state.pos === p ? " on" : ""}" data-p="${esc(p)}">${p ? esc(p) : "すべての品詞"}</button>`).join("") : "";
+}
+
+// ===== 表示 =====
+function card(w) {
+  const eq = (w.equivalents || []).map(e => `<div class="eq">${titles(e).length ? `<span class="pos">${esc(titles(e).join("・"))}</span>` : ""}${esc(names(e).join(", "))}</div>`).join("");
+  const info = (w.informations || []).slice(0, 2).map(i => `<div class="info">${i.title ? esc(i.title) + ": " : ""}${esc(i.text)}</div>`).join("");
+  return `<article class="w"><h2>${esc(w.name)}</h2>${w.pronunciation ? `<span class="ipa">/${esc(w.pronunciation)}/</span>` : ""}${eq}${info}</article>`;
+}
+function render(label) {
+  const out = $("out"), part = list.slice(0, shown);
+  out.innerHTML = `<div class="count">${esc(label)}</div>` +
+    (list.length ? part.map(card).join("") : `<div class="msg">一致する単語がありません。検索対象や一致方法を変えてみてください。</div>`) +
+    (list.length > shown ? `<button id="more" type="button">もっと見る</button>` : "");
+  $("foot").hidden = false;
+}
+function showError(e) {
+  $("out").innerHTML = `<div class="msg err">${e.status === 401 || e.status === 403
+    ? "辞書にアクセスできません。右上の ⚙ から API キーを設定してください。"
+    : "辞書を読み込めませんでした。API の URL・辞書の識別子・ネットワーク(CORS)を確認してください。"}<br><small>${esc(e.message)}</small></div>`;
+  $("app").className = "searched";
+}
+async function run(push = true) {
+  state.q = $("q").value.trim(); state.t = $("t").value; state.m = $("m").value;
+  $("clr").style.display = state.q ? "block" : "none";
+  if (!state.q && !state.pos) return;
+  $("app").className = "searched"; $("out").innerHTML = `<div class="msg">検索中…</div>`;
+  if (push) {
+    const u = new URLSearchParams({ q: state.q, t: state.t, m: state.m }); if (state.pos) u.set("p", state.pos);
+    history.replaceState(null, "", "?" + u);
+  }
+  try {
+    await loadAll(); drawPos();
+    list = words.filter(w => hit(w, state)); shown = PAGE;
+    render(`${list.length} 件の単語${state.pos ? `(品詞: ${state.pos})` : ""}`);
+  } catch (e) { showError(e); }
+}
+
+// ===== イベント =====
+$("f").addEventListener("submit", e => { e.preventDefault(); state.pos = ""; run(); });
+$("q").addEventListener("input", () => { $("clr").style.display = $("q").value ? "block" : "none"; });
+$("clr").onclick = () => { $("q").value = ""; $("clr").style.display = "none"; $("q").focus(); };
+$("pos").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { state.pos = b.dataset.p; run(); } });
+$("out").addEventListener("click", e => { if (e.target.id === "more") { shown += PAGE; render(`${list.length} 件の単語${state.pos ? `(品詞: ${state.pos})` : ""}`); } });
+$("rnd").onclick = async () => {
+  $("app").className = "searched"; $("out").innerHTML = `<div class="msg">読み込み中…</div>`;
+  try { await loadAll(); drawPos(); list = [words[Math.floor(Math.random() * words.length)]]; render("ランダムな単語"); }
+  catch (e) { showError(e); }
+};
+$("gear").onclick = () => { $("c-dict").value = CFG.dict; $("c-base").value = CFG.base; $("c-key").value = CFG.key; $("dlg").showModal(); };
+$("c-cancel").onclick = () => $("dlg").close();
+$("c-save").onclick = () => {
+  CFG.dict = $("c-dict").value.trim() || "shltrafin"; CFG.base = $("c-base").value.trim().replace(/\/$/, ""); CFG.key = $("c-key").value.trim();
+  try { localStorage.setItem("shl-cfg", JSON.stringify(CFG)); } catch (e) {}
+  $("dl").href = `https://zpdic.ziphil.com/dictionary/${encodeURIComponent(CFG.dict)}`;
+  words = null; $("dlg").close(); if (state.q || state.pos) run(false);
+};
+
+// ===== 起動 =====
+const sp = new URLSearchParams(location.search);
+if (sp.has("q") || sp.has("p")) {
+  $("q").value = sp.get("q") || ""; $("t").value = sp.get("t") || "all"; $("m").value = sp.get("m") || "part"; state.pos = sp.get("p") || "";
+  run(false);
+} else { loadAll().catch(() => {}); }
+</script>
+</body>
+</html>
