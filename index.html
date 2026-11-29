@@ -100,7 +100,7 @@ dialog button.go{background:var(--t);color:#fff}
 <script>
 // ===== 設定 =====
 // 公開サイトでは API キーを書かず、中継サーバー(Cloudflare Workers 等)の URL を base に指定してください。
-const CFG = { dict: "shltrafin", https://shltrafin-proxy.f25054gt.workers.dev: "https://zpdic.ziphil.com/api/v0", key: "" };
+const CFG = { dict: "shltrafin", base: "https://shltrafin-proxy.f25054gt.workers.dev", key: "" };
 try { Object.assign(CFG, JSON.parse(localStorage.getItem("shl-cfg") || "{}")); } catch (e) {}
 
 const $ = id => document.getElementById(id);
